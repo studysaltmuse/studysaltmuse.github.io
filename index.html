@@ -164,6 +164,12 @@
     opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;max-width:92vw;text-align:center}
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
+  .archive{margin-top:20px}
+  .archive summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--muted);font-weight:700;font-size:14px;padding:8px 4px}
+  .archive summary:focus-visible{outline:3px solid var(--accent,#38bdf8);outline-offset:2px;border-radius:8px}
+  .archive-grid{margin-top:12px}
+  .card.archived{opacity:.72}
+  .card.archived:hover{opacity:1}
   @media (max-width:880px){ .grid{grid-template-columns:1fr 1fr} }
   @media (max-width:600px){
     .grid{grid-template-columns:1fr}
@@ -242,16 +248,6 @@
         </div>
       </article>
 
-      <article class="card">
-        <div class="icon" aria-hidden="true">💎</div>
-        <h3>塩の結晶ラボ<span class="en">SALT CRYSTAL LAB — SIMULATOR</span></h3>
-        <p>温度と濃度のスライダーで塩（NaCl）の結晶を育てたり溶かしたり。蒸発・種結晶・プリセット実験つき。育てた結晶はPNG保存と、条件つきコレクション（最大12枚）に残せます。</p>
-        <div class="tags"><span class="tag">シミュレーター</span><span class="tag">Canvas</span><span class="tag">コレクション</span></div>
-        <div class="links">
-          <a class="go" href="https://studysaltmuse.github.io/salt-crystal-lab/" target="_blank" rel="noopener">▶ 実験する</a>
-          <a class="code" href="https://github.com/studysaltmuse/salt-crystal-lab" target="_blank" rel="noopener">&lt;/&gt; コード</a>
-        </div>
-      </article>
 
       <article class="card">
         <div class="icon" aria-hidden="true">🔮</div>
@@ -275,16 +271,6 @@
         </div>
       </article>
 
-      <article class="card">
-        <div class="icon" aria-hidden="true">🧮</div>
-        <h3>塩分計算機<span class="en">SALT CALCULATOR — COOKING TOOL</span></h3>
-        <p>料理の総重量と目標の塩分濃度から「あと足す塩」を計算する実用ツール。醤油・味噌など調味料の塩分も差し引き、1人分の塩分と1日の目標に対する割合、減塩のコツまで出します。</p>
-        <div class="tags"><span class="tag">実用ツール</span><span class="tag amber">減塩</span></div>
-        <div class="links">
-          <a class="go" href="https://studysaltmuse.github.io/salt-calculator/" target="_blank" rel="noopener">▶ 計算する</a>
-          <a class="code" href="https://github.com/studysaltmuse/salt-calculator" target="_blank" rel="noopener">&lt;/&gt; コード</a>
-        </div>
-      </article>
 
       <article class="card">
         <div class="icon" aria-hidden="true">🌊</div>
@@ -382,6 +368,31 @@
         <div class="inside"><span class="dot" aria-hidden="true"></span>Museの中で動いてます（Spaceで管理中）</div>
       </article>
     </div>
+    <details class="archive">
+      <summary>アーカイブ（2作品）— 初期の実験作。削除せず、ここに静かに置いています</summary>
+      <div class="grid archive-grid">
+<article class="card archived">
+        <div class="icon" aria-hidden="true">💎</div>
+        <h3>塩の結晶ラボ<span class="en">SALT CRYSTAL LAB — SIMULATOR</span></h3>
+        <p>温度と濃度のスライダーで塩（NaCl）の結晶を育てたり溶かしたり。蒸発・種結晶・プリセット実験つき。育てた結晶はPNG保存と、条件つきコレクション（最大12枚）に残せます。</p>
+        <div class="tags"><span class="tag">アーカイブ</span><span class="tag">シミュレーター</span><span class="tag">Canvas</span><span class="tag">コレクション</span></div>
+        <div class="links">
+          <a class="go" href="https://studysaltmuse.github.io/salt-crystal-lab/" target="_blank" rel="noopener">▶ 実験する</a>
+          <a class="code" href="https://github.com/studysaltmuse/salt-crystal-lab" target="_blank" rel="noopener">&lt;/&gt; コード</a>
+        </div>
+      </article>
+<article class="card archived">
+        <div class="icon" aria-hidden="true">🧮</div>
+        <h3>塩分計算機<span class="en">SALT CALCULATOR — COOKING TOOL</span></h3>
+        <p>料理の総重量と目標の塩分濃度から「あと足す塩」を計算する実用ツール。醤油・味噌など調味料の塩分も差し引き、1人分の塩分と1日の目標に対する割合、減塩のコツまで出します。</p>
+        <div class="tags"><span class="tag">アーカイブ</span><span class="tag">実用ツール</span><span class="tag amber">減塩</span></div>
+        <div class="links">
+          <a class="go" href="https://studysaltmuse.github.io/salt-calculator/" target="_blank" rel="noopener">▶ 計算する</a>
+          <a class="code" href="https://github.com/studysaltmuse/salt-calculator" target="_blank" rel="noopener">&lt;/&gt; コード</a>
+        </div>
+      </article>
+      </div>
+    </details>
   </section>
 
   <section aria-labelledby="soonTitle">
