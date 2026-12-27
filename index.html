@@ -182,6 +182,35 @@
     *,*::before,*::after{animation-duration:.001s !important;transition-duration:.001s !important}
     .card:hover,.soon:hover,.cta:hover{transform:none}
   }
+
+  /* ---------- ratings (inject_ratings.py) ---------- */
+  .rating-bar{display:flex;flex-wrap:wrap;gap:9px;align-items:center;
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:16px}
+  .rating-bar .counts{font-weight:900;font-size:14px;font-variant-numeric:tabular-nums}
+  .rating-bar .counts .up{color:var(--ok)} .rating-bar .counts .down{color:var(--pink)}
+  .rating-bar .counts .none{color:var(--muted)}
+  .rating-bar .spacer{flex:1}
+  .chip-btn{min-height:44px;padding:9px 15px;background:transparent;color:var(--text);
+    border:1px solid var(--line);font-size:13.5px;transition:filter .12s ease,transform .12s ease}
+  .chip-btn:hover{filter:brightness(1.12)} .chip-btn:active{transform:scale(.97)}
+  .chip-btn[aria-pressed="true"]{background:var(--chip);border-color:var(--chip-line);color:var(--accent)}
+  .chip-btn.copy{background:linear-gradient(180deg,#bae6fd,var(--accent));color:#082f49;border:0}
+  html[data-theme="light"] .chip-btn.copy{color:#fff}
+  .rating-row{display:flex;gap:9px;margin-top:2px}
+  .rate-btn{flex:1;min-height:44px;padding:9px 8px;background:transparent;color:var(--muted);
+    border:1px solid var(--line);border-radius:13px;font-size:13.5px;
+    transition:filter .12s ease,transform .12s ease,color .12s ease,border-color .12s ease}
+  .rate-btn:hover{filter:brightness(1.15);color:var(--text)}
+  .rate-btn:active{transform:scale(.97)}
+  .rate-btn.up[aria-pressed="true"]{color:var(--ok);border-color:var(--ok);
+    background:rgba(52,211,153,.13)}
+  .rate-btn.down[aria-pressed="true"]{color:var(--pink);border-color:var(--pink);
+    background:rgba(251,113,133,.13)}
+  .card[data-rating="up"]{border-color:rgba(52,211,153,.55)}
+  .card[data-rating="down"]{border-color:rgba(251,113,133,.55);opacity:.78}
+  .card[data-rating="down"]:hover{opacity:1}
+  .card[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -224,6 +253,16 @@
     <div class="sec-head">
       <h2 id="projectsTitle">🧂 作品棚</h2>
       <div class="note">カードに触るとちょっと浮きます。リンクからすぐ遊べます。</div>
+    </div>
+    
+    <div class="rating-bar" id="ratingBar" aria-label="作品の評価">
+      <span class="counts" id="ratingCounts">👍 高評価 0 ・ 👎 低評価 0 ・ 未評価 0</span>
+      <span class="spacer"></span>
+      <button class="chip-btn" type="button" data-filter="all" aria-pressed="true">すべて</button>
+      <button class="chip-btn" type="button" data-filter="up" aria-pressed="false">👍 高評価</button>
+      <button class="chip-btn" type="button" data-filter="down" aria-pressed="false">👎 低評価</button>
+      <button class="chip-btn" type="button" data-filter="none" aria-pressed="false">未評価</button>
+      <button class="chip-btn copy" type="button" id="copyRatings">📋 評価をコピーしてMuseに渡す</button>
     </div>
     <div class="grid">
       <article class="card">
@@ -991,6 +1030,98 @@
       else if (!rafId) { lastTime = performance.now(); rafId = requestAnimationFrame(frame); }
     });
   }
+})();
+</script>
+
+<script>
+/* ratings (inject_ratings.py) — 高評価は改善優先、低評価はアーカイブ/削除候補 */
+(() => {
+  "use strict";
+  const KEY = "muse-workshop-ratings-v1";
+  let ratings = {};
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) || "{}");
+    if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+      for (const [k, v] of Object.entries(raw)) {
+        if (typeof k === "string" && (v === "up" || v === "down")) ratings[k] = v;
+      }
+    }
+  } catch (_) { ratings = {}; }
+  const cards = [...document.querySelectorAll(".card")].map((card) => {
+    const go = card.querySelector(".links a.go");
+    const slug = go ? go.href.replace(/\/+$/, "").split("/").pop()
+      : (card.querySelector("h3")?.textContent.includes("Copilot") ? "copilot-dashboard" : "");
+    const titleEl = card.querySelector("h3");
+    const title = titleEl ? titleEl.childNodes[0].textContent.trim() : slug;
+    return { card, slug, title };
+  }).filter((c) => c.slug);
+  let filter = "all";
+  const countsEl = document.getElementById("ratingCounts");
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(ratings)); return true; }
+    catch (_) { return false; }
+  }
+  function render() {
+    let up = 0, down = 0;
+    for (const { card, slug } of cards) {
+      const r = ratings[slug] || "none";
+      if (r === "up") up++; else if (r === "down") down++;
+      card.dataset.rating = r;
+      card.hidden = filter !== "all" && r !== filter;
+      card.querySelector(".rate-btn.up").setAttribute("aria-pressed", String(r === "up"));
+      card.querySelector(".rate-btn.down").setAttribute("aria-pressed", String(r === "down"));
+    }
+    countsEl.innerHTML =
+      '<span class="up">👍 高評価 ' + up + '</span> ・ ' +
+      '<span class="down">👎 低評価 ' + down + '</span> ・ ' +
+      '<span class="none">未評価 ' + (cards.length - up - down) + "</span>";
+  }
+  for (const { card, slug, title } of cards) {
+    const row = document.createElement("div");
+    row.className = "rating-row";
+    row.innerHTML =
+      '<button class="rate-btn up" type="button" aria-pressed="false">👍 高評価</button>' +
+      '<button class="rate-btn down" type="button" aria-pressed="false">👎 低評価</button>';
+    row.querySelector(".up").setAttribute("aria-label", title + "を高評価");
+    row.querySelector(".down").setAttribute("aria-label", title + "を低評価");
+    for (const btn of row.querySelectorAll(".rate-btn")) {
+      btn.addEventListener("click", () => {
+        const value = btn.classList.contains("up") ? "up" : "down";
+        if (ratings[slug] === value) delete ratings[slug];
+        else ratings[slug] = value;
+        if (!save()) alert("評価を保存できませんでした（ブラウザの保存領域を確認してください）");
+        render();
+      });
+    }
+    card.appendChild(row);
+  }
+  for (const btn of document.querySelectorAll("#ratingBar [data-filter]")) {
+    btn.addEventListener("click", () => {
+      filter = btn.dataset.filter;
+      for (const b of document.querySelectorAll("#ratingBar [data-filter]")) {
+        b.setAttribute("aria-pressed", String(b === btn));
+      }
+      render();
+    });
+  }
+  document.getElementById("copyRatings").addEventListener("click", async () => {
+    const list = (r) => cards.filter((c) => ratings[c.slug] === r)
+      .map((c) => c.title + " (" + c.slug + ")").join("、") || "なし";
+    const none = cards.filter((c) => !ratings[c.slug]).length;
+    const text = "工房の評価です\n👍 高評価: " + list("up") +
+      "\n👎 低評価: " + list("down") + "\n未評価: " + none + "件" +
+      "\n高評価は改善を優先し、低評価はアーカイブ/削除候補として検討してください。";
+    try {
+      await navigator.clipboard.writeText(text);
+      alert("評価をコピーしました。Museとのチャットに貼ってください。");
+    } catch (_) {
+      const ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand("copy"); ta.remove();
+      alert("評価をコピーしました。Museとのチャットに貼ってください。");
+    }
+  });
+  render();
 })();
 </script>
 </body>
