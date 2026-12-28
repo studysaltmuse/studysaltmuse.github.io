@@ -7,6 +7,17 @@
   // 評価受け口（Cloudflare Workers）のデプロイ先。空の間は送信しない。
   // デプロイしたら "https://<worker>.workers.dev/rate" を入れる（RATINGS.md参照）。
   const ENDPOINT = "";
+  const CLIENT_KEY = "muse-workshop-client-v1";
+  function clientId() {
+    try {
+      let id = localStorage.getItem(CLIENT_KEY);
+      if (!id || !/^[A-Za-z0-9_-]{8,64}$/.test(id)) {
+        id = (crypto.randomUUID ? crypto.randomUUID() : "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 14)).replace(/-/g, "");
+        localStorage.setItem(CLIENT_KEY, id);
+      }
+      return id;
+    } catch (_) { return "anonymous-browser"; }
+  }
   const slug = location.pathname.split("/").filter(Boolean)[0] || "";
   if (!slug || document.getElementById("muse-rating")) return;
 
@@ -79,7 +90,7 @@
         fetch(ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ slug, rating: ratings[slug] || null }),
+          body: JSON.stringify({ slug, rating: ratings[slug] || null, clientId: clientId() }),
           keepalive: true,
         }).then((res) => {
           if (!res.ok) label.textContent = "送信できませんでした（端末には保存済み）";

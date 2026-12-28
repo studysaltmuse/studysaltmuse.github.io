@@ -869,7 +869,7 @@
 <article class="card">
         <div class="icon" aria-hidden="true">⚫</div>
         <h3>リバーシ道場<span class="en">REVERSI DOJO — BOARD DUEL</span></h3>
-        <p>CPUと対戦するリバーシ。入門・中級・師範の3段階で、師範は数手先まで読み終盤は読み切ります。理由つきヒント、棋譜、待った、強さ別の対戦記録と称号、対局の自動保存つき。</p>
+        <p>CPUと対戦するリバーシ。先手（黒）・後手（白）の両方で打て、入門・中級・師範の3段階、師範は数手先まで読み終盤は読み切ります。理由つきヒント、棋譜、待った、強さ別の対戦記録と称号、対局の自動保存つき。</p>
         <div class="tags"><span class="tag">盤上ゲーム</span><span class="tag green">NEW</span><span class="tag amber">棋譜・理由つきヒント</span></div>
         <div class="links">
           <a class="go" href="https://studysaltmuse.github.io/reversi-dojo/" target="_blank" rel="noopener">▶ 対局する</a>
@@ -1316,6 +1316,29 @@
 (() => {
   "use strict";
   const KEY = "muse-workshop-ratings-v1";
+  const ENDPOINT = ""; // 評価受け口のデプロイ先。空の間は送信しない（rating.jsと揃える）
+  const CLIENT_KEY = "muse-workshop-client-v1";
+  function clientId() {
+    try {
+      let id = localStorage.getItem(CLIENT_KEY);
+      if (!id || !/^[A-Za-z0-9_-]{8,64}$/.test(id)) {
+        id = (crypto.randomUUID ? crypto.randomUUID() : "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 14)).replace(/-/g, "");
+        localStorage.setItem(CLIENT_KEY, id);
+      }
+      return id;
+    } catch (_) { return "anonymous-browser"; }
+  }
+  function sendRating(slug) {
+    if (!ENDPOINT) return;
+    fetch(ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug, rating: ratings[slug] || null, clientId: clientId() }),
+      keepalive: true,
+    }).then((res) => {
+      if (!res.ok) alert("評価を送信できませんでした（端末には保存済みです）");
+    }).catch(() => alert("評価を送信できませんでした（端末には保存済みです）"));
+  }
   let ratings = {};
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || "{}");
@@ -1369,6 +1392,7 @@
         else ratings[slug] = value;
         if (!save()) alert("評価を保存できませんでした（ブラウザの保存領域を確認してください）");
         render();
+        sendRating(slug);
       });
     }
     card.appendChild(row);
