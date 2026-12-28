@@ -4,6 +4,9 @@
 (() => {
   "use strict";
   const KEY = "muse-workshop-ratings-v1";
+  // 評価受け口（Cloudflare Workers）のデプロイ先。空の間は送信しない。
+  // デプロイしたら "https://<worker>.workers.dev/rate" を入れる（RATINGS.md参照）。
+  const ENDPOINT = "";
   const slug = location.pathname.split("/").filter(Boolean)[0] || "";
   if (!slug || document.getElementById("muse-rating")) return;
 
@@ -35,7 +38,7 @@
     #muse-rating button:focus-visible{outline:3px solid #7dd3fc;outline-offset:2px}
     #muse-rating button.up[aria-pressed="true"]{background:rgba(52,211,153,.32);border-color:#34d399}
     #muse-rating button.down[aria-pressed="true"]{background:rgba(251,113,133,.32);border-color:#fb7185}
-    #muse-rating a{color:#7dd3fc;text-decoration:none;white-space:nowrap;padding:6px 4px}
+    #muse-rating a{color:#7dd3fc;text-decoration:none;white-space:nowrap;padding:6px 8px;min-height:44px;display:inline-flex;align-items:center}
     #muse-rating a:focus-visible{outline:3px solid #7dd3fc;outline-offset:2px;border-radius:8px}
     @media (prefers-reduced-motion:reduce){#muse-rating button{transition:none}}
   `;
@@ -71,6 +74,19 @@
         return;
       }
       render();
+      if (ENDPOINT) {
+        // 受け口へ自動送信。失敗しても端末内の評価は残し、成功したように見せない。
+        fetch(ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slug, rating: ratings[slug] || null }),
+          keepalive: true,
+        }).then((res) => {
+          if (!res.ok) label.textContent = "送信できませんでした（端末には保存済み）";
+        }).catch(() => {
+          label.textContent = "送信できませんでした（端末には保存済み）";
+        });
+      }
     });
   }
   render();
