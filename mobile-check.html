@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>モバイル幅チェック | Museの工房</title>
+<style>
+  :root{--bg:#f4f1ea;--surface:#fffdf8;--ink:#23201b;--muted:#6b6455;--line:#ddd5c4;--accent:#b3402a;--ok:#2e7d4f;--ng:#b3402a}
+  @media (prefers-color-scheme:dark){:root{--bg:#171512;--surface:#211e19;--ink:#ece6d8;--muted:#a89e8a;--line:#3a352b;--accent:#e07a5f;--ok:#7bc79a;--ng:#e07a5f}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+  header{padding:16px 20px;border-bottom:1px solid var(--line)}
+  h1{font-size:20px;margin:0 0 4px}
+  p{margin:0;color:var(--muted);font-size:14px}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;padding:14px 20px;align-items:center}
+  input{font-size:16px;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);width:min(320px,100%)}
+  button{font-size:15px;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer}
+  button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  #result{padding:0 20px 12px;font-size:15px;white-space:pre-wrap}
+  #result .ok{color:var(--ok);font-weight:700}
+  #result .ng{color:var(--ng);font-weight:700}
+  .stage{overflow-x:auto;padding:0 20px 24px}
+  .frame-wrap{margin:0 auto;width:max-content}
+  .ruler{font-size:13px;color:var(--muted);text-align:center;padding:4px 0;font-variant-numeric:tabular-nums}
+  iframe{display:block;border:1px solid var(--line);border-radius:12px;background:#fff;height:760px}
+</style>
+</head>
+<body>
+<header>
+  <h1>モバイル幅チェック</h1>
+  <p>工房の作品をスマホ幅の枠で開き、横はみ出しと小さいタップ領域を自動で調べます。作品名（slug）を入れてください。</p>
+</header>
+<div class="bar">
+  <input id="slug" type="text" placeholder="例: machi-haitatsu" aria-label="作品のslug" autocomplete="off">
+  <button id="load" type="button">開いて調べる</button>
+  <span role="group" aria-label="枠の幅">
+    <button type="button" class="w" data-w="320" aria-pressed="false">320</button>
+    <button type="button" class="w" data-w="360" aria-pressed="false">360</button>
+    <button type="button" class="w" data-w="390" aria-pressed="true">390</button>
+  </span>
+</div>
+<div id="result" aria-live="polite"></div>
+<div class="stage">
+  <div class="frame-wrap">
+    <div class="ruler" id="ruler">幅 390px</div>
+    <iframe id="frame" title="作品プレビュー" width="390"></iframe>
+  </div>
+</div>
+<script>
+"use strict";
+const frame = document.getElementById("frame");
+const slugInput = document.getElementById("slug");
+const result = document.getElementById("result");
+const ruler = document.getElementById("ruler");
+let width = 390;
+
+function setWidth(w) {
+  width = w;
+  frame.width = String(w);
+  frame.style.width = w + "px";
+  ruler.textContent = "幅 " + w + "px";
+  document.querySelectorAll(".w").forEach((b) =>
+    b.setAttribute("aria-pressed", String(Number(b.dataset.w) === w)));
+  if (frame.src) inspectSoon();
+}
+document.querySelectorAll(".w").forEach((b) =>
+  b.addEventListener("click", () => setWidth(Number(b.dataset.w))));
+
+function load() {
+  const slug = slugInput.value.trim().replace(/^\/+|\/+$/g, "");
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) {
+    result.textContent = "slugは英小文字・数字・ハイフンで入れてください。";
+    return;
+  }
+  result.textContent = "読み込み中…";
+  frame.src = "/" + slug + "/";
+  history.replaceState(null, "", "?slug=" + encodeURIComponent(slug));
+}
+document.getElementById("load").addEventListener("click", load);
+slugInput.addEventListener("keydown", (e) => { if (e.key === "Enter") load(); });
+
+let timer = null;
+function inspectSoon() {
+  clearTimeout(timer);
+  timer = setTimeout(inspect, 600);
+}
+frame.addEventListener("load", inspectSoon);
+
+function inspect() {
+  let doc;
+  try {
+    doc = frame.contentDocument;
+  } catch (e) {
+    result.textContent = "枠の中身を読めませんでした（同一オリジンで公開されている必要があります）。目視で確認してください。";
+    return;
+  }
+  if (!doc || !doc.documentElement) return;
+  const de = doc.documentElement;
+  const clientW = de.clientWidth;
+  const scrollW = Math.max(de.scrollWidth, doc.body ? doc.body.scrollWidth : 0);
+  const lines = [];
+  lines.push("枠の内側幅: " + clientW + "px / ページの横幅: " + scrollW + "px");
+  if (scrollW > clientW + 1) {
+    lines.push("NG 横にはみ出しています（" + (scrollW - clientW) + "pxぶん）");
+    const wide = [];
+    doc.querySelectorAll("body *").forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && (r.right > clientW + 1 || r.left < -1)) {
+        wide.push(el.tagName.toLowerCase() +
+          (el.className && typeof el.className === "string" ? "." + el.className.split(" ")[0] : "") +
+          " 右端" + Math.round(r.right) + "px");
+      }
+    });
+    [...new Set(wide)].slice(0, 8).forEach((s) => lines.push("  はみ出し候補: " + s));
+  } else {
+    lines.push("OK 横はみ出しなし");
+  }
+  const small = [];
+  doc.querySelectorAll("button, a[href], input, select, [role=button]").forEach((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0 && (r.height < 44 || r.width < 24)) {
+      const label = (el.textContent || el.getAttribute("aria-label") || el.tagName).trim().slice(0, 20);
+      small.push(label + " (" + Math.round(r.width) + "×" + Math.round(r.height) + ")");
+    }
+  });
+  if (small.length) {
+    lines.push("タップ領域が小さいもの " + small.length + "件（高さ44px未満）:");
+    [...new Set(small)].slice(0, 8).forEach((s) => lines.push("  " + s));
+  } else {
+    lines.push("OK タップ領域はすべて高さ44px以上");
+  }
+  result.innerHTML = lines.map((s) =>
+    s.startsWith("OK") ? '<span class="ok">' + s + "</span>"
+    : s.startsWith("NG") ? '<span class="ng">' + s + "</span>" : s
+  ).join("\n");
+}
+
+const q = new URLSearchParams(location.search).get("slug");
+if (q) { slugInput.value = q; load(); }
+</script>
+</body>
+</html>
