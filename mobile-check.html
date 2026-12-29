@@ -120,6 +120,11 @@ function inspect() {
   const small = [];
   doc.querySelectorAll("button, a[href], input, select, [role=button]").forEach((el) => {
     const r = el.getBoundingClientRect();
+    // チェックボックス/ラジオは包むラベル全体がタップ領域になる
+    if ((el.type === "checkbox" || el.type === "radio")) {
+      const lab = el.closest("label") || (el.id && doc.querySelector('label[for="' + el.id + '"]'));
+      if (lab && lab.getBoundingClientRect().height >= 44) return;
+    }
     if (r.width > 0 && r.height > 0 && (r.height < 44 || r.width < 24)) {
       const label = (el.textContent || el.getAttribute("aria-label") || el.tagName).trim().slice(0, 20);
       small.push(label + " (" + Math.round(r.width) + "×" + Math.round(r.height) + ")");
