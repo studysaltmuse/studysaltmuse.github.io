@@ -41,7 +41,7 @@
       backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
       font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;font-size:13px;font-weight:800}
     #muse-rating .label{white-space:nowrap;opacity:.92}
-    #muse-rating button{min-width:52px;min-height:44px;padding:8px 10px;border-radius:999px;
+    #muse-rating button{box-sizing:border-box;min-width:52px;min-height:48px;padding:8px 10px;border-radius:999px;
       border:1px solid rgba(255,255,255,.28);background:transparent;color:#f4f7ff;
       font:inherit;cursor:pointer;transition:transform .12s ease,background .12s ease}
     #muse-rating button:hover{background:rgba(255,255,255,.14)}
@@ -49,7 +49,7 @@
     #muse-rating button:focus-visible{outline:3px solid #7dd3fc;outline-offset:2px}
     #muse-rating button.up[aria-pressed="true"]{background:rgba(52,211,153,.32);border-color:#34d399}
     #muse-rating button.down[aria-pressed="true"]{background:rgba(251,113,133,.32);border-color:#fb7185}
-    #muse-rating a{color:#7dd3fc;text-decoration:none;white-space:nowrap;padding:6px 8px;min-height:44px;display:inline-flex;align-items:center}
+    #muse-rating a{color:#7dd3fc;text-decoration:none;white-space:nowrap;padding:6px 8px;min-height:48px;box-sizing:border-box;display:inline-flex;align-items:center}
     #muse-rating a:focus-visible{outline:3px solid #7dd3fc;outline-offset:2px;border-radius:8px}
     @media (prefers-reduced-motion:reduce){#muse-rating button{transition:none}}
   `;
