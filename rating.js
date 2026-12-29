@@ -8,15 +8,24 @@
   // デプロイしたら "https://<worker>.workers.dev/rate" を入れる（RATINGS.md参照）。
   const ENDPOINT = "";
   const CLIENT_KEY = "muse-workshop-client-v1";
+  let ephemeralId = "";
+  function newClientId() {
+    return (crypto.randomUUID ? crypto.randomUUID()
+      : "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 14)).replace(/-/g, "");
+  }
   function clientId() {
     try {
       let id = localStorage.getItem(CLIENT_KEY);
       if (!id || !/^[A-Za-z0-9_-]{8,64}$/.test(id)) {
-        id = (crypto.randomUUID ? crypto.randomUUID() : "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 14)).replace(/-/g, "");
+        id = newClientId();
         localStorage.setItem(CLIENT_KEY, id);
       }
       return id;
-    } catch (_) { return "anonymous-browser"; }
+    } catch (_) {
+      // 保存できない環境では固定値を共有せず、このページ限りの固有IDを使う
+      if (!ephemeralId) ephemeralId = newClientId();
+      return ephemeralId;
+    }
   }
   const slug = location.pathname.split("/").filter(Boolean)[0] || "";
   if (!slug || document.getElementById("muse-rating")) return;
@@ -35,7 +44,7 @@
   style.textContent = `
     #muse-rating{position:fixed;right:max(12px,env(safe-area-inset-right));
       bottom:max(12px,env(safe-area-inset-bottom));z-index:9999;
-      display:flex;align-items:center;gap:6px;padding:6px 8px 6px 14px;
+      display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;max-width:calc(100vw - 24px);box-sizing:border-box;padding:6px 8px 6px 14px;
       background:rgba(15,23,42,.88);color:#f4f7ff;border:1px solid rgba(255,255,255,.22);
       border-radius:999px;box-shadow:0 12px 32px rgba(0,0,0,.35);
       backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
@@ -71,16 +80,21 @@
   function render() {
     upBtn.setAttribute("aria-pressed", String(ratings[slug] === "up"));
     downBtn.setAttribute("aria-pressed", String(ratings[slug] === "down"));
-    label.textContent = ratings[slug] === "up" ? "👍 高評価済み"
+    const base = ratings[slug] === "up" ? "👍 高評価済み"
       : ratings[slug] === "down" ? "👎 低評価済み" : "この作品";
+    // 受け口未接続の間は、送信済みと誤解されないよう端末保存であることを出す
+    label.textContent = ENDPOINT ? base : base + "（端末保存）";
   }
   for (const [btn, value] of [[upBtn, "up"], [downBtn, "down"]]) {
     btn.addEventListener("click", () => {
-      if (ratings[slug] === value) delete ratings[slug];
+      const before = ratings[slug];
+      if (before === value) delete ratings[slug];
       else ratings[slug] = value;
       try {
         localStorage.setItem(KEY, JSON.stringify(ratings));
       } catch (_) {
+        if (before) ratings[slug] = before; else delete ratings[slug];
+        render();
         label.textContent = "保存できませんでした";
         return;
       }

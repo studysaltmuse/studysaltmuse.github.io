@@ -190,6 +190,7 @@
   .rating-bar .counts{font-weight:900;font-size:14px;font-variant-numeric:tabular-nums}
   .rating-bar .counts .up{color:var(--ok)} .rating-bar .counts .down{color:var(--pink)}
   .rating-bar .counts .none{color:var(--muted)}
+  .rating-bar .send-status{color:var(--muted);font-size:12.5px;font-weight:700}
   .rating-bar .spacer{flex:1}
   .chip-btn{min-height:44px;padding:9px 15px;background:transparent;color:var(--text);
     border:1px solid var(--line);font-size:13.5px;transition:filter .12s ease,transform .12s ease}
@@ -257,6 +258,7 @@
     
     <div class="rating-bar" id="ratingBar" aria-label="作品の評価">
       <span class="counts" id="ratingCounts">👍 高評価 0 ・ 👎 低評価 0 ・ 未評価 0</span>
+      <span class="send-status" id="ratingSendStatus" role="status"></span>
       <span class="spacer"></span>
       <button class="chip-btn" type="button" data-filter="all" aria-pressed="true">すべて</button>
       <button class="chip-btn" type="button" data-filter="up" aria-pressed="false">👍 高評価</button>
@@ -1468,15 +1470,24 @@
   const KEY = "muse-workshop-ratings-v1";
   const ENDPOINT = ""; // 評価受け口のデプロイ先。空の間は送信しない（rating.jsと揃える）
   const CLIENT_KEY = "muse-workshop-client-v1";
+  let ephemeralId = "";
+  function newClientId() {
+    return (crypto.randomUUID ? crypto.randomUUID()
+      : "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 14)).replace(/-/g, "");
+  }
   function clientId() {
     try {
       let id = localStorage.getItem(CLIENT_KEY);
       if (!id || !/^[A-Za-z0-9_-]{8,64}$/.test(id)) {
-        id = (crypto.randomUUID ? crypto.randomUUID() : "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 14)).replace(/-/g, "");
+        id = newClientId();
         localStorage.setItem(CLIENT_KEY, id);
       }
       return id;
-    } catch (_) { return "anonymous-browser"; }
+    } catch (_) {
+      // 保存できない環境では固定値を共有せず、このページ限りの固有IDを使う
+      if (!ephemeralId) ephemeralId = newClientId();
+      return ephemeralId;
+    }
   }
   function sendRating(slug) {
     if (!ENDPOINT) return;
@@ -1508,6 +1519,12 @@
   }).filter((c) => c.slug);
   let filter = "all";
   const countsEl = document.getElementById("ratingCounts");
+  const sendStatusEl = document.getElementById("ratingSendStatus");
+  if (sendStatusEl) {
+    sendStatusEl.textContent = ENDPOINT
+      ? "評価は受け口へ自動送信されます"
+      : "受け口未接続: 評価はこの端末に保存され、まだMuseには届きません（コピーで渡せます）";
+  }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(ratings)); return true; }
     catch (_) { return false; }
@@ -1538,9 +1555,16 @@
     for (const btn of row.querySelectorAll(".rate-btn")) {
       btn.addEventListener("click", () => {
         const value = btn.classList.contains("up") ? "up" : "down";
-        if (ratings[slug] === value) delete ratings[slug];
+        const before = ratings[slug];
+        if (before === value) delete ratings[slug];
         else ratings[slug] = value;
-        if (!save()) alert("評価を保存できませんでした（ブラウザの保存領域を確認してください）");
+        if (!save()) {
+          // 端末に残らない評価を受け口へ送らない。表示も元に戻す
+          if (before) ratings[slug] = before; else delete ratings[slug];
+          render();
+          alert("評価を保存できませんでした。送信もしていません（ブラウザの保存領域を確認してください）");
+          return;
+        }
         render();
         sendRating(slug);
       });
