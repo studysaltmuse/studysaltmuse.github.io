@@ -75,7 +75,7 @@ function load() {
     return;
   }
   result.textContent = "読み込み中…";
-  frame.src = "/" + slug + "/";
+  frame.src = "/" + slug + "/?check=" + Date.now(); // 旧版キャッシュで判定しない
   history.replaceState(null, "", "?slug=" + encodeURIComponent(slug));
 }
 document.getElementById("load").addEventListener("click", load);
