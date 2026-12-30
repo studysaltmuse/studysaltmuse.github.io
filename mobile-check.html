@@ -125,6 +125,15 @@ function inspect() {
       const lab = el.closest("label") || (el.id && doc.querySelector('label[for="' + el.id + '"]'));
       if (lab && lab.getBoundingClientRect().height >= 44) return;
     }
+    // スキップリンクは未フォーカス時に画面外へ置かれる。フォーカス時の高さで判定する
+    if (el.classList && el.classList.contains("skip")) {
+      el.focus();
+      const fr = el.getBoundingClientRect();
+      el.blur();
+      if (fr.height >= 44) return;
+      small.push("スキップリンク（フォーカス時 " + Math.round(fr.width) + "×" + Math.round(fr.height) + "）");
+      return;
+    }
     if (r.width > 0 && r.height > 0 && (r.height < 44 || r.width < 24)) {
       const label = (el.textContent || el.getAttribute("aria-label") || el.tagName).trim().slice(0, 20);
       small.push(label + " (" + Math.round(r.width) + "×" + Math.round(r.height) + ")");
