@@ -6,7 +6,7 @@
   const KEY = "muse-workshop-ratings-v1";
   // 評価受け口（Cloudflare Workers）のデプロイ先。空の間は送信しない。
   // デプロイしたら "https://<worker>.workers.dev/rate" を入れる（RATINGS.md参照）。
-  const ENDPOINT = "";
+  const ENDPOINT = "https://muse-workshop-ratings.studysaltmuse.workers.dev/rate";
   const CLIENT_KEY = "muse-workshop-client-v1";
   let ephemeralId = "";
   function newClientId() {
