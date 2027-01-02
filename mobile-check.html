@@ -55,6 +55,11 @@ const slugInput = document.getElementById("slug");
 const result = document.getElementById("result");
 const ruler = document.getElementById("ruler");
 let width = 390;
+// 密な盤面の格子は390px幅では44pxにできない。キーボード等の代替操作がある作品だけ、
+// ここに一度だけ登録して指摘から外す（評価のたびに「格子のため許容」と繰り返さない）。
+const GRID_EXCEPTIONS = {
+  "soukai-cho": ".cell", // 掃海盤面。矢印キー+Enter/F、旗モードが代替操作
+};
 
 function setWidth(w) {
   width = w;
@@ -118,7 +123,10 @@ function inspect() {
     lines.push("OK 横はみ出しなし");
   }
   const small = [];
+  let gridExcepted = 0;
+  const gridSel = GRID_EXCEPTIONS[slugInput.value.trim()];
   doc.querySelectorAll("button, a[href], input, select, [role=button]").forEach((el) => {
+    if (gridSel && el.matches(gridSel)) { gridExcepted++; return; }
     const r = el.getBoundingClientRect();
     // チェックボックス/ラジオは包むラベル全体がタップ領域になる
     if ((el.type === "checkbox" || el.type === "radio")) {
@@ -145,6 +153,7 @@ function inspect() {
   } else {
     lines.push("OK タップ領域はすべて高さ44px以上");
   }
+  if (gridExcepted) lines.push("盤面の格子 " + gridExcepted + "件は例外登録済み（代替操作あり）");
   result.innerHTML = lines.map((s) =>
     s.startsWith("OK") ? '<span class="ok">' + s + "</span>"
     : s.startsWith("NG") ? '<span class="ng">' + s + "</span>" : s
